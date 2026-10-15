@@ -21,6 +21,12 @@
  *
  */
 
+/* RFC3868 4.7.2 Support for Loadsharing:
+ * "the loadsharing scheme used at the SG must make sure that messages continuing or ending the
+ * transactions/connections arrive at the same ASP where the initial message (TC_Query, TC_Begin,
+ * CR) was sent to/received from."
+*/
+
 #include <stdint.h>
 
 #include <osmocom/core/msgb.h>
