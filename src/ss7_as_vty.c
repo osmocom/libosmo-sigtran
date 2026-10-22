@@ -461,7 +461,7 @@ static int _rout_key(struct vty *vty,
 	rkey->ssn = ssn;
 
 	/* Add fully qualified route for routing-key: */
-	if (ss7_as_routing_key_create_route(as) < 0) {
+	if (!ss7_as_routing_key_create_route(as)) {
 		vty_out(vty, "Failed adding dynamic match-routing-key route for AS %s!%s",
 			as->cfg.name, VTY_NEWLINE);
 		return CMD_WARNING;
