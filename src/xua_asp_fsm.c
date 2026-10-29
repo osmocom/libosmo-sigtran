@@ -464,13 +464,14 @@ static void common_asp_fsm_down_onenter(struct osmo_ss7_asp *asp)
 	/* First notify all AS associated to the ASP that it went down: */
 	dispatch_to_all_as(asp->fi, XUA_ASPAS_ASP_DOWN_IND, asp);
 
+#ifdef WITH_TCAP_LOADSHARING
+	tcap_asp_down(asp);
+#endif
+
 	/* Implicit clean up tasks: */
 	asp->remote_asp_id_present = false;
 	llist_for_each_entry_safe(assoc, assoc2, &asp->assoc_as_list, asp_entry) {
 		struct osmo_ss7_as *as = assoc->as;
-#ifdef WITH_TCAP_LOADSHARING
-			tcap_as_del_asp(as, asp);
-#endif
 
 		if (as->rkm_dyn_allocated) {
 			/* RFC 4666 4.4.2: "An ASP SHOULD deregister from all Application Servers

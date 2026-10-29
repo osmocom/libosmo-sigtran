@@ -1085,29 +1085,55 @@ bool tcap_range_overlaps(const struct tcap_range *a, uint32_t tid_start, uint32_
 }
 
 
-static void _tcap_range_asp_down(struct osmo_ss7_as *as, struct osmo_ss7_asp *asp)
+static void tcap_cleanup_state(struct osmo_ss7_as *as, struct osmo_ss7_asp *asp)
 {
 	int i;
 	struct tcap_range *tcrng;
 	struct hlist_node *tmp;
+
+	/* Update round robin state */
+	ss7_as_del_asp_update_llist_round_robin(as, asp, &as->tcap.last_asp_idx_sent);
 
 	tcap_trans_track_entries_free_by_asp(as, asp);
 	hash_for_each_safe(as->tcap.tid_ranges, i, tmp, tcrng, list) {
 		if (tcrng->asp == asp)
 			tcap_range_free(tcrng);
 	}
+
+	if (as->tcap.contains_pc || as->tcap.contains_ssn)
+		tcap_range_as_update_pc_ssn(as);
 }
 
+/** When the ASP goes down
+ *
+ * @param[in] as
+ * @param[in] asp
+ */
+void tcap_asp_down(struct osmo_ss7_asp *asp)
+{
+	struct ss7_as_asp_assoc *assoc;
+
+	if (!asp->tcap.enabled)
+		return;
+
+	asp->tcap.enabled = false;
+
+	llist_for_each_entry(assoc, &asp->assoc_as_list, asp_entry)
+		tcap_cleanup_state(assoc->as, asp);
+}
+
+/** An AS becomes dissassociated from an ASP, ie. an ASP stops serving an AS
+ *
+ * @param[in] as
+ * @param[in] asp
+ */
 void tcap_as_del_asp(struct osmo_ss7_as *as, struct osmo_ss7_asp *asp)
 {
 	if (!asp->tcap.enabled)
 		return;
 
-	/* Update round robin state */
-	ss7_as_del_asp_update_llist_round_robin(as, asp, &as->tcap.last_asp_idx_sent);
-	_tcap_range_asp_down(as, asp);
-	if (as->tcap.contains_pc || as->tcap.contains_ssn)
-		tcap_range_as_update_pc_ssn(as);
+	asp->tcap.enabled = false;
+	tcap_cleanup_state(as, asp);
 }
 
 void tcap_enable(struct osmo_ss7_as *as)
