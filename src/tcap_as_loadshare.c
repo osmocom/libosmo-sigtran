@@ -917,14 +917,15 @@ int ipa_rx_msg_osmo_ext_tcap_routing(struct osmo_ss7_asp *asp, struct msgb *msg)
 		goto out;
 	}
 
+	if (!as->cfg.loadshare.tcap.enabled || as->cfg.mode != OSMO_SS7_AS_TMOD_LOADSHARE)
+		LOGPASP(asp, DLTCAP, LOGL_NOTICE, "Wrong traffic mode %s on AS %s will not use TCAP Ranges\n",
+			osmo_ss7_as_traffic_mode_name(as->cfg.mode), as->cfg.name);
+
 	routing_msg = (enum ipa_tcap_routing_msg_types) hdr->mt;
 	switch (routing_msg) {
 	case MT_TID_ADD_RANGE: {
 		struct tcap_range *tcrng;
 		struct ipa_tcap_routing_add_range tcar = {};
-
-		if (!as->cfg.loadshare.tcap.enabled || as->cfg.mode != OSMO_SS7_AS_TMOD_LOADSHARE)
-			LOGPASP(asp, DLTCAP, LOGL_NOTICE, "Wrong traffic mode %s on AS %s will not use TCAP Ranges\n", osmo_ss7_as_traffic_mode_name(as->cfg.mode), as->cfg.name);
 
 		if (msgb_length(msg) < sizeof(*hdr) + sizeof(struct ipa_tcap_routing_add_range)) {
 			LOGPASP(asp, DLTCAP, LOGL_ERROR, "TCAP routing message is too small\n");
