@@ -260,7 +260,9 @@ static struct osmo_ss7_asp *select_asp_tcap_enabled_rr(struct osmo_ss7_as *as)
 
 	for (unsigned int i = 0; i < as->num_assoc_asps; i++) {
 		assoc = ss7_as_asp_assoc_llist_round_robin(as, &as->tcap.last_asp_idx_sent);
-		if (assoc && osmo_ss7_asp_active(assoc->asp) && assoc->asp->tcap.enabled)
+		if (assoc && osmo_ss7_asp_active(assoc->asp) &&
+		    assoc->asp->tcap.enabled &&
+		    assoc->asp->tcap.accept_new_trans)
 			return assoc->asp;
 	}
 	return NULL;
@@ -807,6 +809,7 @@ enum ipa_tcap_routing_msg_types {
 	MT_TID_ADD_RANGE	= 0x01,
 	MT_TID_ACK		= 0x02,
 	MT_TID_NACK		= 0x03,
+	MT_TID_ACCEPT_NEW_TRANS = 0x04,
 };
 
 enum ipa_tcap_routing_nack_error {
@@ -837,6 +840,14 @@ struct ipa_tcap_routing_add_range {
 
 struct ipa_tcap_routing_nack {
 	uint8_t err;
+} __attribute__((packed));
+
+/* Controls if the ASP may receive new transaction (TCAP Begin).
+ *
+ * When the ASP disabled new transaction, it still receive TCAP transactions which matches
+ * the DTID (TCAP Continue/End) or if transaction tracking matches an ongoing transaction. */
+struct ipa_tcap_routing_accept_new_trans {
+	uint8_t accept;
 } __attribute__((packed));
 
 static struct msgb *ipa_tcap_routing_alloc(uint32_t seq_nr, uint8_t mt)
@@ -968,6 +979,25 @@ int ipa_rx_msg_osmo_ext_tcap_routing(struct osmo_ss7_asp *asp, struct msgb *msg)
 		rc = ipa_tx_tcap_routing_ack(asp, osmo_ntohl(hdr->seq));
 		break;
 	}
+	case MT_TID_ACCEPT_NEW_TRANS:
+		if (msgb_length(msg) < sizeof(*hdr) + sizeof(struct ipa_tcap_routing_accept_new_trans)) {
+			LOGPASP(asp, DLTCAP, LOGL_ERROR, "TCAP routing message is too small (accept new transactions)\n");
+			rc = -EINVAL;
+			goto out;
+		}
+
+		msgb_pull(msg, sizeof(*hdr));
+
+		asp->tcap.accept_new_trans = msgb_pull_u8(msg) & 0x1;
+		if (asp->tcap.accept_new_trans)
+			LOGPASP(asp, DLTCAP, LOGL_INFO,
+				"TCAP New transaction command: ASP will receive new TCAP transactions\n");
+		else
+			LOGPASP(asp, DLTCAP, LOGL_INFO,
+				"TCAP New transaction command: ASP won't receive new TCAP transactions\n");
+
+		rc = ipa_tx_tcap_routing_ack(asp, osmo_ntohl(hdr->seq));
+		break;
 	case MT_TID_ACK: /* shouldn't received from other end */
 	case MT_TID_NACK: /* shouldn't received from other end */
 	default:
@@ -1102,6 +1132,9 @@ static void tcap_cleanup_state(struct osmo_ss7_as *as, struct osmo_ss7_asp *asp)
 
 	if (as->tcap.contains_pc || as->tcap.contains_ssn)
 		tcap_range_as_update_pc_ssn(as);
+
+	/* Reset accept new transaction to default */
+	asp->tcap.accept_new_trans = true;
 }
 
 /** When the ASP goes down
@@ -1156,4 +1189,9 @@ void tcap_disable(struct osmo_ss7_as *as)
 	as->tcap.last_asp_idx_sent = NULL;
 	tcap_trans_track_garbage_collect_stop(as);
 	tcap_trans_track_entries_free_all(as);
+}
+
+void tcap_asp_init(struct osmo_ss7_asp *asp)
+{
+	asp->tcap.accept_new_trans = true;
 }

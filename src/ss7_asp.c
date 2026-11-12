@@ -58,6 +58,7 @@
 #include "ss7_internal.h"
 #include "ss7_xua_srv.h"
 #include "ss7_qos_class.h"
+#include "tcap_as_loadshare.h"
 #include "xua_asp_fsm.h"
 #include "xua_as_fsm.h"
 #include "xua_lm_sap.h"
@@ -778,6 +779,11 @@ struct osmo_ss7_asp *ss7_asp_alloc(struct osmo_ss7_instance *inst, const char *n
 	/* The SUA code internally needs SCCP to work */
 	if (proto == OSMO_SS7_ASP_PROT_SUA)
 		osmo_ss7_ensure_sccp(inst);
+
+#ifdef WITH_TCAP_LOADSHARING
+	tcap_asp_init(asp);
+#endif /* WITH_TCAP_LOADSHARING */
+
 	return asp;
 }
 

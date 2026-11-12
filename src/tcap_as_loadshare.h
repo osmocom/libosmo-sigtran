@@ -35,6 +35,8 @@ int tcap_as_rx_sccp_asp(struct osmo_ss7_as *as, struct osmo_ss7_asp *asp, uint32
 /* Traffic STP -> AS -> ASP (Tx path) Loadshare towards the TCAP routing AS */
 int tcap_as_select_asp_loadshare(struct osmo_ss7_asp **asp, struct osmo_ss7_as *as, const struct xua_msg *xua);
 
+void tcap_asp_init(struct osmo_ss7_asp *asp);
+
 /* When the ASP got dissassociated */
 void tcap_as_del_asp(struct osmo_ss7_as *as, struct osmo_ss7_asp *asp);
 

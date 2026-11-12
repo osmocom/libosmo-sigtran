@@ -42,7 +42,12 @@
 
 static int show_one_tcap_range(struct vty *vty, const struct osmo_ss7_as *as, const struct tcap_range *tcrng)
 {
-	vty_out(vty, "%-7u %-7u %3u %-13s %-12s%s", tcrng->tid_start, tcrng->tid_end, tcrng->ssn, osmo_ss7_pointcode_print(as->inst, tcrng->pc), tcrng->asp->cfg.name, VTY_NEWLINE);
+	vty_out(vty, "%-7u %-7u %3u %-13s %-12s %-9s%s",
+		tcrng->tid_start, tcrng->tid_end,
+		tcrng->ssn, osmo_ss7_pointcode_print(as->inst, tcrng->pc),
+		tcrng->asp->cfg.name,
+		tcrng->asp->tcap.accept_new_trans ? "YES" : "NO",
+		VTY_NEWLINE);
 	return CMD_SUCCESS;
 }
 
@@ -72,13 +77,12 @@ DEFUN(show_cs7_as_tcapranges_name, show_cs7_as_name_tcapranges_cmd,
 		return CMD_WARNING;
 	}
 
-	vty_out(vty, "Tid Min Tid Max SSN PC            ASP Name    %s", VTY_NEWLINE);
-	vty_out(vty, "------- ------- --- ------------- ------------%s", VTY_NEWLINE);
+	vty_out(vty, "Tid Min Tid Max SSN PC            ASP Name     New trans%s", VTY_NEWLINE);
+	vty_out(vty, "------- ------- --- ------------- ------------ ---------%s", VTY_NEWLINE);
 
 	hash_for_each(as->tcap.tid_ranges, i, tcrng, list) {
 		show_one_tcap_range(vty, as, tcrng);
 	}
-
 
 	return CMD_SUCCESS;
 }
@@ -112,8 +116,8 @@ DEFUN(show_cs7_as_tcaproute_name, show_cs7_as_name_tcapranges_tid_cmd,
 		return CMD_WARNING;
 	}
 
-	vty_out(vty, "Tid Min Tid Max SSN PC            ASP Name    %s", VTY_NEWLINE);
-	vty_out(vty, "------- ------- --- ------------- ------------%s", VTY_NEWLINE);
+	vty_out(vty, "Tid Min Tid Max SSN PC            ASP Name     New trans%s", VTY_NEWLINE);
+	vty_out(vty, "------- ------- --- ------------- ------------ ---------%s", VTY_NEWLINE);
 
 	hash_for_each(as->tcap.tid_ranges, i, tcrng, list) {
 		if (tid < tcrng->tid_start || tid > tcrng->tid_end)
@@ -121,6 +125,47 @@ DEFUN(show_cs7_as_tcaproute_name, show_cs7_as_name_tcapranges_tid_cmd,
 		show_one_tcap_range(vty, as, tcrng);
 	}
 
+	return CMD_SUCCESS;
+}
+
+DEFUN(show_cs7_as_name_tcap_loadshare, show_cs7_as_name_tcap_loadshare_cmd,
+	"show cs7 instance <0-15> as name AS_NAME tcap loadshare",
+	SHOW_STR CS7_STR INST_STR INST_STR "Application Server (AS)\n"
+	"Look up AS with a given name\n"
+	"Name of the Application Server (AS)\n"
+	"Show tcap loadshare\n"
+	"Show tcap loadshare\n")
+{
+	int id = atoi(argv[0]);
+	const char *as_name = argv[1];
+	struct osmo_ss7_instance *inst;
+	struct osmo_ss7_as *as = NULL;
+	struct ss7_as_asp_assoc *assoc;
+
+	inst = osmo_ss7_instance_find(id);
+	if (!inst) {
+		vty_out(vty, "No SS7 instance %d found%s", id, VTY_NEWLINE);
+		return CMD_WARNING;
+	}
+
+	as = osmo_ss7_as_find_by_name(inst, as_name);
+	if (!as) {
+		vty_out(vty, "No AS %s found%s", as_name, VTY_NEWLINE);
+		return CMD_WARNING;
+	}
+
+	vty_out(vty, "AS             ASP Name       Loadshare%s", VTY_NEWLINE);
+	vty_out(vty, "-------------- -------------- ---------%s", VTY_NEWLINE);
+
+	llist_for_each_entry(assoc, &as->assoc_asp_list, as_entry) {
+		if (!assoc->asp->tcap.enabled)
+			continue;
+
+		vty_out(vty, "%-14s %-14s %-9s%s",
+			as_name, assoc->asp->cfg.name,
+			assoc->asp->tcap.accept_new_trans ? "Yes" : "No",
+			VTY_NEWLINE);
+	}
 
 	return CMD_SUCCESS;
 }
@@ -129,4 +174,5 @@ void tcap_as_vty_init(void)
 {
 	install_lib_element_ve(&show_cs7_as_name_tcapranges_cmd);
 	install_lib_element_ve(&show_cs7_as_name_tcapranges_tid_cmd);
+	install_lib_element_ve(&show_cs7_as_name_tcap_loadshare_cmd);
 }

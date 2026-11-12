@@ -105,6 +105,8 @@ struct osmo_ss7_asp {
 #ifdef WITH_TCAP_LOADSHARING
 	struct {
 		bool enabled;
+		/* is this ASP available for new TCAP sessions (Begin) */
+		bool accept_new_trans;
 	} tcap;
 #endif /* WITH_TCAP_LOADSHARING */
 
