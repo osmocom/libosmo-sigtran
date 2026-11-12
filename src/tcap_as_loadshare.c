@@ -1066,7 +1066,7 @@ bool tcap_range_matches(const struct tcap_range *tcrng, uint32_t tid)
 	return (tid >= tcrng->tid_start) && (tid <= tcrng->tid_end);
 }
 
-/** Checks if a tid rnage overlaps with another range
+/** Checks if a tid range overlaps with another range
  *
  * @param a
  * @param tid_start
