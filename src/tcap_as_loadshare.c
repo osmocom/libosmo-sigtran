@@ -661,10 +661,11 @@ static int asp_loadshare_tcap_sccp(struct osmo_ss7_asp **rasp, struct osmo_ss7_a
 		 * is allowed (e.g., round robin)." */
 		asp = select_asp_tcap_enabled_rr(as);
 		if (asp) {
-			rate_ctr_inc2(as->ctrg, SS7_AS_CTR_TCAP_ASP_SELECTED);
+			rate_ctr_inc2(as->ctrg, SS7_AS_CTR_TCAP_LOAD_SHARE_SUCCESS);
 		} else {
 			/* Couldn't find a suitable canditate */
 			LOGPAS(as, DLTCAP, LOGL_DEBUG, "Couldn't find a suitable canditate for TCAP Begin otid %u\n", parsed.otid);
+			rate_ctr_inc2(as->ctrg, SS7_AS_CTR_TCAP_LOAD_SHARE_FAILURE);
 			rc = -ENOKEY;
 			goto out_free_sua;
 		}

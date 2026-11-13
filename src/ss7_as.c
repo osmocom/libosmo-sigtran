@@ -143,8 +143,10 @@ static const struct rate_ctr_desc ss7_as_rcd[] = {
 		"tcap:decode:success",		"Number of successful decoded TCAP messages (loadshare-tcap)" },
 	[SS7_AS_CTR_TCAP_DECODE_FAILURE] = {
 		"tcap:decode:failure",		"Number of TCAP messages which could not decoded (loadshare-tcap)" },
-	[SS7_AS_CTR_TCAP_ASP_SELECTED] = {
-		"tcap:asp:selected",		"ASP selection successful for a TCAP-message (loadshare-tcap)" },
+	[SS7_AS_CTR_TCAP_LOAD_SHARE_SUCCESS] = {
+		"tcap:loadshare:success",	"Successful ASP selection for a TCAP Begin message (loadshare-tcap)" },
+	[SS7_AS_CTR_TCAP_LOAD_SHARE_FAILURE] = {
+		"tcap:loadshare:failure",	"Could not find a valid ASP for a TCAP Begin message (loadshare-tcap)" },
 	[SS7_AS_CTR_TCAP_ASP_FALLBACK] = {
 		"tcap:asp:fallback",		"A non-starting TCAP message had to be routed by round-robin over all ASP. (loadshare-tcap)" },
 	[SS7_AS_CTR_TCAP_ASP_FAILED] = {
