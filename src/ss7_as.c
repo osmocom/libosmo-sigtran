@@ -145,6 +145,7 @@ static const struct rate_ctr_desc ss7_as_rcd[] = {
 	[SS7_AS_CTR_TCAP_ASP_FALLBACK] = {	"tcap:asp:fallback",	"A non-starting TCAP message had to be routed by round-robin over all ASP. (loadshare-tcap)" },
 	[SS7_AS_CTR_TCAP_ASP_FAILED] = {	"tcap:asp:failed",	"ASP selection failed for a TCAP-message (loadshare-tcap)" },
 	[SS7_AS_CTR_TCAP_TRACK_MISS] = {	"tcap:track:miss",	"A non-starting TCAP message (Continue, End, Abort) was missing a dialog tracking entry. (loadshare-tcap)" },
+	[SS7_AS_CTR_TCAP_TRACK_HIT] = {		"tcap:track:hit",	"A non-starting TCAP message (Continue, End, Abort) hit a dialog tracking entry. (loadshare-tcap)" },
 #endif /* WITH_TCAP_LOADSHARING */
 };
 
