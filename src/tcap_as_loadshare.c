@@ -537,7 +537,7 @@ static int asp_loadshare_tcap_handle_unroutable(struct osmo_ss7_asp **rasp,
 		/* RFC3868 4.7.3.1 TCAP traffic:
 		 * "If an ASP is not available, the SG may generate (X)UDTS
 		 * "routing failure", if the return option is used." */
-		 /* fall-through */
+		/* fall-through */
 	default:
 		/* default case, asp stays NULL, will reject when returning -ENOKEY */
 		rc = -ENOKEY;
