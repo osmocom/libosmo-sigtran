@@ -350,10 +350,12 @@ int tcap_as_rx_sccp_asp(struct osmo_ss7_as *as, struct osmo_ss7_asp *asp, uint32
 	rc = parse_tcap(as, ie_data->dat, ie_data->len, &parsed);
 	if (rc <= 0) {
 		LOGPAS(as, DLTCAP, LOGL_NOTICE, "Failed get TCAP otid/dtid.\n");
+		rate_ctr_inc2(as->ctrg, SS7_AS_CTR_TCAP_DECODE_FAILURE);
 		rc = -7;
 		goto out;
 	}
 
+	rate_ctr_inc2(as->ctrg, SS7_AS_CTR_TCAP_DECODE_SUCCESS);
 	LOGPAS(as, DLTCAP, LOGL_INFO, "Looking up transaction for type 0x%02x, otid=%u dtid=%u\n", parsed.present, parsed.otid, parsed.dtid);
 	/* TCAP messages towards the IPAC nodes */
 	switch (parsed.present) {
