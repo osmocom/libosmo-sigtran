@@ -614,12 +614,12 @@ static int asp_loadshare_tcap_sccp(struct osmo_ss7_asp **rasp, struct osmo_ss7_a
 	       rc, parsed.present, parsed.otid, parsed.dtid);
 
 	if (rc <= 0) {
-		rate_ctr_inc2(as->ctrg, SS7_AS_CTR_RX_TCAP_FAILED);
+		rate_ctr_inc2(as->ctrg, SS7_AS_CTR_TCAP_DECODE_FAILURE);
 		LOGPAS(as, DLTCAP, LOGL_NOTICE, "Failed parse TCAP message to retrieve otid/dtid.\n");
 		rc = -EINVAL;
 		goto out_free_sua;
 	}
-	rate_ctr_inc2(as->ctrg, SS7_AS_CTR_RX_TCAP_DECODED);
+	rate_ctr_inc2(as->ctrg, SS7_AS_CTR_TCAP_DECODE_SUCCESS);
 
 	/* Handle UDTS message */
 	if (sua->hdr.msg_type == SUA_CL_CLDR) {
