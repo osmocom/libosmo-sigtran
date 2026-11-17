@@ -507,6 +507,8 @@ static int asp_loadshare_tcap_handle_unroutable(struct osmo_ss7_asp **rasp,
 
 	OSMO_ASSERT(rasp);
 
+	rate_ctr_inc2(as->ctrg, SS7_AS_CTR_TCAP_FALLBACK_HANDLE);
+
 	switch (as->cfg.loadshare.tcap.unroutable_tcap_msg) {
 	case SS7_AS_TCAP_UNROUTABLE_LOAD_SHARE_AS:
 		/* RFC3868 A.3.1 Connectionless Transport:
@@ -519,8 +521,10 @@ static int asp_loadshare_tcap_handle_unroutable(struct osmo_ss7_asp **rasp,
 		 * Hence, if UNROUTABLE_LOAD_SHARE_AS is configured, allocation
 		 * policy "State sharing" at the peer is assumed. */
 		asp = select_asp_tcap_enabled_rr(as);
-		if (asp)
+		if (asp) {
+			rate_ctr_inc2(as->ctrg, SS7_AS_CTR_TCAP_FALLBACK_ROUNDROBIN);
 			rc = 0;
+		}
 		break;
 	case SS7_AS_TCAP_UNROUTABLE_ROUTE_FALLBACK:
 		/* RFC3868 A.2:
@@ -529,14 +533,21 @@ static int asp_loadshare_tcap_handle_unroutable(struct osmo_ss7_asp **rasp,
 		*  in-sequence-delivery is requested.  However, linkset failures
 		*  may cause MTP to reroute to the other SG." */
 		/* No ASP selection. Try to route the SCCP msg to the fallback DPC */
+
 		rc = asp_loadshare_tcap_route_fallback(as, mtp3_rtlb, sccp_msg);
-		if (!rc) /* rc == 0 would require a valid asp, use > 0 to drop the msg, but don't send an error back if needed */
+		if (!rc) {
+			/* asp_loadshare_tcap_route_fallback() returns 0 on success, but rc = 0 would
+			 * require a valid asp.
+			 * Use rc > 0, so asp_loadshare_tcap_sccp() will drop further handling and free the message. */
 			rc = 1;
+			rate_ctr_inc2(as->ctrg, SS7_AS_CTR_TCAP_FALLBACK_ROUTE);
+		}
 		break;
 	case SS7_AS_TCAP_UNROUTABLE_REJECT_UDTS:
 		/* RFC3868 4.7.3.1 TCAP traffic:
 		 * "If an ASP is not available, the SG may generate (X)UDTS
 		 * "routing failure", if the return option is used." */
+		rate_ctr_inc2(as->ctrg, SS7_AS_CTR_TCAP_FALLBACK_UDTS);
 		/* fall-through */
 	default:
 		/* default case, asp stays NULL, will reject when returning -ENOKEY */
@@ -699,8 +710,6 @@ static int asp_loadshare_tcap_sccp(struct osmo_ss7_asp **rasp, struct osmo_ss7_a
 					rc = -ENOKEY;
 					goto out_free_sua;
 				}
-
-				rate_ctr_inc2(as->ctrg, SS7_AS_CTR_TCAP_ASP_FALLBACK);
 			}
 
 			tcap_trans_track_entry_create(as, asp, &called_addr, &parsed.dtid, &calling_addr, &parsed.otid);
@@ -733,8 +742,6 @@ static int asp_loadshare_tcap_sccp(struct osmo_ss7_asp **rasp, struct osmo_ss7_a
 					rc = -ENOKEY;
 					goto out_free_sua;
 				}
-
-				rate_ctr_inc2(as->ctrg, SS7_AS_CTR_TCAP_ASP_FALLBACK);
 			}
 			/* Don't create an entry for an End */
 		}

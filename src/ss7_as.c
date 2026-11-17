@@ -147,10 +147,16 @@ static const struct rate_ctr_desc ss7_as_rcd[] = {
 		"tcap:loadshare:success",	"Successful ASP selection for a TCAP Begin message (loadshare-tcap)" },
 	[SS7_AS_CTR_TCAP_LOAD_SHARE_FAILURE] = {
 		"tcap:loadshare:failure",	"Could not find a valid ASP for a TCAP Begin message (loadshare-tcap)" },
-	[SS7_AS_CTR_TCAP_ASP_FALLBACK] = {
-		"tcap:asp:fallback",		"A non-starting TCAP message had to be routed by round-robin over all ASP. (loadshare-tcap)" },
 	[SS7_AS_CTR_TCAP_ASP_FAILED] = {
 		"tcap:asp:failed",		"ASP selection failed for a TCAP-message (loadshare-tcap)" },
+	[SS7_AS_CTR_TCAP_FALLBACK_HANDLE] = {
+		"tcap:fallback:handle",		"A non-starting TCAP message (Continue, End, Abort) had to be handled by the fallback. (loadshare-tcap)" },
+	[SS7_AS_CTR_TCAP_FALLBACK_ROUNDROBIN] = {
+		"tcap:fallback:rr",		"Successful fallback handling by TCAP load sharing. (loadshare-tcap)" },
+	[SS7_AS_CTR_TCAP_FALLBACK_UDTS] = {
+		"tcap:fallback:udts",		"Successful fallback handling by sending a UDTS. (loadshare-tcap)" },
+	[SS7_AS_CTR_TCAP_FALLBACK_ROUTE] = {
+		"tcap:fallback:route",		"Successful fallback handling by sending to the fallback rount. (loadshare-tcap)" },
 	[SS7_AS_CTR_TCAP_TRACK_MISS] = {
 		"tcap:track:miss",		"A non-starting TCAP message (Continue, End, Abort) was missing a dialog tracking entry. (loadshare-tcap)" },
 	[SS7_AS_CTR_TCAP_TRACK_HIT] = {
