@@ -234,6 +234,7 @@ void sccp_conn_scu_gen_encode_and_send(struct sccp_connection *conn, uint32_t ev
 	uint32_t cause;
 
 	scu_prim = scu_prim_alloc(primitive, operation);
+	struct msgb *upmsg = scu_prim->oph.msg;
 
 	switch (OSMO_PRIM_HDR(&scu_prim->oph)) {
 	case OSMO_PRIM(OSMO_SCU_PRIM_N_DISCONNECT, PRIM_OP_INDICATION):
@@ -261,14 +262,13 @@ void sccp_conn_scu_gen_encode_and_send(struct sccp_connection *conn, uint32_t ev
 				if (sua_addr_parse(&udisp->responding_addr, xua, SUA_IEI_SRC_ADDR) < 0) {
 					LOGPSCC(conn, LOGL_ERROR, "XUA Message %s without valid SRC_ADDR\n",
 						xua_hdr_dump(xua, &xua_dialect_sua));
-					talloc_free(scu_prim->oph.msg);
+					talloc_free(upmsg);
 					return;
 				}
 			}
 			data_ie = xua_msg_find_tag(xua, SUA_IEI_DATA);
 			udisp->importance = xua_msg_get_u32(xua, SUA_IEI_IMPORTANCE);
 			if (data_ie) {
-				struct msgb *upmsg = scu_prim->oph.msg;
 				upmsg->l2h = msgb_put(upmsg, data_ie->len);
 				memcpy(upmsg->l2h, data_ie->dat, data_ie->len);
 			}
@@ -284,7 +284,6 @@ void sccp_conn_scu_gen_encode_and_send(struct sccp_connection *conn, uint32_t ev
 		uconp->importance = conn->importance;
 		data_ie = xua_msg_find_tag(xua, SUA_IEI_DATA);
 		if (data_ie) {
-			struct msgb *upmsg = scu_prim->oph.msg;
 			upmsg->l2h = msgb_put(upmsg, data_ie->len);
 			memcpy(upmsg->l2h, data_ie->dat, data_ie->len);
 		}
@@ -300,7 +299,6 @@ void sccp_conn_scu_gen_encode_and_send(struct sccp_connection *conn, uint32_t ev
 		uconp->importance = xua_msg_get_u32(xua, SUA_IEI_IMPORTANCE);
 		data_ie = xua_msg_find_tag(xua, SUA_IEI_DATA);
 		if (data_ie) {
-			struct msgb *upmsg = scu_prim->oph.msg;
 			upmsg->l2h = msgb_put(upmsg, data_ie->len);
 			memcpy(upmsg->l2h, data_ie->dat, data_ie->len);
 		}
@@ -312,7 +310,6 @@ void sccp_conn_scu_gen_encode_and_send(struct sccp_connection *conn, uint32_t ev
 		udatp->importance = conn->importance;
 		data_ie = xua_msg_find_tag(xua, SUA_IEI_DATA);
 		if (data_ie) {
-			struct msgb *upmsg = scu_prim->oph.msg;
 			upmsg->l2h = msgb_put(upmsg, data_ie->len);
 			memcpy(upmsg->l2h, data_ie->dat, data_ie->len);
 		}
@@ -320,7 +317,7 @@ void sccp_conn_scu_gen_encode_and_send(struct sccp_connection *conn, uint32_t ev
 	default:
 		LOGPFSML(conn->fi, LOGL_ERROR, "Unsupported primitive %u:%u\n",
 			 scu_prim->oph.primitive, scu_prim->oph.operation);
-		talloc_free(scu_prim->oph.msg);
+		talloc_free(upmsg);
 		return;
 	}
 
