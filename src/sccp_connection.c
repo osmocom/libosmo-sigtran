@@ -230,7 +230,7 @@ void sccp_conn_scu_gen_encode_and_send(struct sccp_connection *conn, uint32_t ev
 	struct osmo_scu_disconn_param *udisp;
 	struct osmo_scu_connect_param *uconp;
 	struct osmo_scu_data_param *udatp;
-	struct xua_msg_part *data_ie;
+	struct xua_msg_part *data_ie = NULL;
 	uint32_t cause;
 
 	scu_prim = scu_prim_alloc(primitive, operation);
@@ -269,6 +269,8 @@ void sccp_conn_scu_gen_encode_and_send(struct sccp_connection *conn, uint32_t ev
 			data_ie = xua_msg_find_tag(xua, SUA_IEI_DATA);
 			udisp->importance = xua_msg_get_u32(xua, SUA_IEI_IMPORTANCE);
 			if (data_ie) {
+				if (msgb_tailroom(upmsg) < data_ie->len)
+					goto ret_err_udata_too_big;
 				upmsg->l2h = msgb_put(upmsg, data_ie->len);
 				memcpy(upmsg->l2h, data_ie->dat, data_ie->len);
 			}
@@ -284,6 +286,8 @@ void sccp_conn_scu_gen_encode_and_send(struct sccp_connection *conn, uint32_t ev
 		uconp->importance = conn->importance;
 		data_ie = xua_msg_find_tag(xua, SUA_IEI_DATA);
 		if (data_ie) {
+			if (msgb_tailroom(upmsg) < data_ie->len)
+				goto ret_err_udata_too_big;
 			upmsg->l2h = msgb_put(upmsg, data_ie->len);
 			memcpy(upmsg->l2h, data_ie->dat, data_ie->len);
 		}
@@ -299,6 +303,8 @@ void sccp_conn_scu_gen_encode_and_send(struct sccp_connection *conn, uint32_t ev
 		uconp->importance = xua_msg_get_u32(xua, SUA_IEI_IMPORTANCE);
 		data_ie = xua_msg_find_tag(xua, SUA_IEI_DATA);
 		if (data_ie) {
+			if (msgb_tailroom(upmsg) < data_ie->len)
+				goto ret_err_udata_too_big;
 			upmsg->l2h = msgb_put(upmsg, data_ie->len);
 			memcpy(upmsg->l2h, data_ie->dat, data_ie->len);
 		}
@@ -310,6 +316,8 @@ void sccp_conn_scu_gen_encode_and_send(struct sccp_connection *conn, uint32_t ev
 		udatp->importance = conn->importance;
 		data_ie = xua_msg_find_tag(xua, SUA_IEI_DATA);
 		if (data_ie) {
+			if (msgb_tailroom(upmsg) < data_ie->len)
+				goto ret_err_udata_too_big;
 			upmsg->l2h = msgb_put(upmsg, data_ie->len);
 			memcpy(upmsg->l2h, data_ie->dat, data_ie->len);
 		}
@@ -322,6 +330,16 @@ void sccp_conn_scu_gen_encode_and_send(struct sccp_connection *conn, uint32_t ev
 	}
 
 	sccp_user_prim_up(conn->user, scu_prim);
+	return;
+
+ret_err_udata_too_big:
+	OSMO_ASSERT(data_ie);
+	LOGPFSML(conn->fi, LOGL_ERROR,
+		"%s:%s: Not enough msgb room to fit received User Data! (%u > %u)\n",
+		osmo_scu_prim_type_name(scu_prim->oph.primitive),
+		osmo_prim_operation_name(scu_prim->oph.operation),
+		data_ie->len, msgb_tailroom(upmsg));
+	talloc_free(upmsg);
 }
 
 static void sccp_timer_schedule(const struct sccp_connection *conn,
