@@ -275,22 +275,22 @@ void sccp_conn_scu_gen_encode_and_send(struct sccp_connection *conn, uint32_t ev
 		}
 		break;
 	case OSMO_PRIM(OSMO_SCU_PRIM_N_CONNECT, PRIM_OP_INDICATION):
+		OSMO_ASSERT(xua);
 		uconp = &scu_prim->u.connect;
 		uconp->conn_id = conn->conn_id;
 		uconp->called_addr = conn->called_addr;
 		uconp->calling_addr = conn->calling_addr;
 		uconp->sccp_class = conn->sccp_class;
 		uconp->importance = conn->importance;
-		if (xua) {
-			data_ie = xua_msg_find_tag(xua, SUA_IEI_DATA);
-			if (data_ie) {
-				struct msgb *upmsg = scu_prim->oph.msg;
-				upmsg->l2h = msgb_put(upmsg, data_ie->len);
-				memcpy(upmsg->l2h, data_ie->dat, data_ie->len);
-			}
+		data_ie = xua_msg_find_tag(xua, SUA_IEI_DATA);
+		if (data_ie) {
+			struct msgb *upmsg = scu_prim->oph.msg;
+			upmsg->l2h = msgb_put(upmsg, data_ie->len);
+			memcpy(upmsg->l2h, data_ie->dat, data_ie->len);
 		}
 		break;
 	case OSMO_PRIM(OSMO_SCU_PRIM_N_CONNECT, PRIM_OP_CONFIRM):
+		OSMO_ASSERT(xua);
 		uconp = &scu_prim->u.connect;
 		uconp->conn_id = conn->conn_id;
 		uconp->called_addr = conn->called_addr;
@@ -306,6 +306,7 @@ void sccp_conn_scu_gen_encode_and_send(struct sccp_connection *conn, uint32_t ev
 		}
 		break;
 	case OSMO_PRIM(OSMO_SCU_PRIM_N_DATA, PRIM_OP_INDICATION):
+		OSMO_ASSERT(xua);
 		udatp = &scu_prim->u.data;
 		udatp->conn_id = conn->conn_id;
 		udatp->importance = conn->importance;
