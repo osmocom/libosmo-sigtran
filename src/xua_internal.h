@@ -152,6 +152,7 @@ int xua_find_multiple_as_for_asp(struct osmo_ss7_as **as_array,
 				 const struct osmo_ss7_asp *asp,
 				 const struct xua_msg_part *rctx_ie);
 
+struct msgb *ss7_ipa_msg_alloc(void);
 struct msgb *ipa_gen_ping(void);
 struct msgb *ipa_to_msg(struct xua_msg *xua);
 int ipa_tx_xua_as(struct osmo_ss7_as *as, struct xua_msg *xua);

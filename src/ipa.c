@@ -48,6 +48,7 @@
 #include <osmocom/sigtran/protocol/mtp.h>
 
 #include "mtp3_hmdc.h"
+#include "sccp_internal.h"
 #include "ss7_as.h"
 #ifdef WITH_TCAP_LOADSHARING
 #include "tcap_as_loadshare.h"
@@ -58,11 +59,19 @@
 #include "xua_internal.h"
 #include "xua_msg.h"
 
+struct msgb *ss7_ipa_msg_alloc(void)
+{
+	/* sufficient headroom for osmo_ipa_msg_push_header() */
+	size_t headroom = sizeof(struct ipa_head);
+
+	return msgb_alloc_headroom(headroom + SCCP_MSG_MAX_SIZE, headroom, "IPA Multiplex");
+}
+
 /* generate a msgb containing an IPA CCM PING message */
 struct msgb *ipa_gen_ping(void)
 {
 	/* sufficient headroom for osmo_ipa_msg_push_header() */
-	struct msgb *msg = ipa_msg_alloc(16);
+	struct msgb *msg = ss7_ipa_msg_alloc();
 	if (!msg)
 		return NULL;
 
@@ -98,10 +107,15 @@ struct msgb *ipa_to_msg(struct xua_msg *xua)
 
 	switch (data_hdr->si) {
 	case MTP_SI_SCCP:
-		/* sufficient headroom for osmo_ipa_msg_push_header() */
-		msg = ipa_msg_alloc(16);
+		msg = ss7_ipa_msg_alloc();
 		if (!msg)
 			return NULL;
+		if (msgb_tailroom(msg) < src_len) {
+			LOGP(DLSS7, LOGL_ERROR, "Not enough msgb room to fit transmit SCCP User Data! (%u > %u)\n",
+			     src_len, msgb_tailroom(msg));
+			msgb_free(msg);
+			return NULL;
+		}
 		dst = msgb_put(msg, src_len);
 		memcpy(dst, src, src_len);
 		osmo_ipa_msg_push_header(msg, IPAC_PROTO_SCCP);
@@ -112,6 +126,12 @@ struct msgb *ipa_to_msg(struct xua_msg *xua)
 		msg = msgb_alloc(src_len, "MTP_SI_NI11_OSMO_IPA");
 		if (!msg)
 			return NULL;
+		if (msgb_tailroom(msg) < src_len) {
+			LOGP(DLSS7, LOGL_ERROR, "Not enough msgb room to fit transmit SCCP User Data! (%u > %u)\n",
+			     src_len, msgb_tailroom(msg));
+			msgb_free(msg);
+			return NULL;
+		}
 		dst = msgb_put(msg, src_len);
 		memcpy(dst, src, src_len);
 		return msg;

@@ -21,6 +21,8 @@
  * in one LUDT message" */
 #define SCCP_USER_DATA_MAX_SIZE_MTP3b 4065
 #define SCCP_USER_DATA_MAX_SIZE SCCP_USER_DATA_MAX_SIZE_MTP3b
+/* ITU-T Q.715 8.3.2: Total fixed overhead + Maximum user data (LUDT) */
+#define SCCP_MSG_MAX_SIZE (26 + SCCP_USER_DATA_MAX_SIZE_MTP3b)
 
 #define SCCP_STR "Signalling Connection Control Part\n"
 
