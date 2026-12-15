@@ -31,6 +31,7 @@
 #include <osmocom/sccp/sccp_types.h>
 #include <osmocom/core/linuxlist.h>
 #include <osmocom/core/logging.h>
+#include <osmocom/sigtran/mtp_sap.h>
 #include <osmocom/sigtran/sccp_sap.h>
 #include <osmocom/sigtran/sccp_helpers.h>
 #include <osmocom/sigtran/protocol/sua.h>
@@ -1852,13 +1853,29 @@ malformed:
 	return NULL;
 }
 
+static struct msgb *sccp_msgb_alloc(void)
+{
+	struct msgb *msg;
+	/* Enough headroom to push struct osmo_mtp_prim when submitting it to lower layers
+	 * (see osmo_mtp_prim_xfer_req_prepend()): */
+	const size_t headroom = sizeof(struct osmo_mtp_prim);
+	msg = msgb_alloc_headroom(SCCP_MSG_MAX_SIZE + headroom, headroom, "SCCP from SUA");
+	if (!msg)
+		return NULL;
+	msg->l2h = msg->tail;
+	return msg;
+}
+
 /*! \brief convert parsed SUA message to SCCP message
  *  \param[in] xua parsed SUA message to be converted
  *  \returns callee-allocated msgb containing encoded SCCP message */
 struct msgb *osmo_sua_to_sccp(const struct xua_msg *xua)
 {
-	struct msgb *msg = sccp_msgb_alloc("SCCP from SUA");
+	struct msgb *msg = sccp_msgb_alloc();
 	int rc;
+
+	if (!msg)
+		return NULL;
 
 	switch (xua->hdr.msg_class) {
 	case SUA_MSGC_CL:

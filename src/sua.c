@@ -63,22 +63,6 @@
 #define GUARD_TIMER		(23 * 60 * 100)
 #define RESET_TIMER		(     10 * 100)
 
-#define SCCP_MSG_SIZE 2048
-#define SCCP_MSG_HEADROOM 512
-
-struct msgb *sccp_msgb_alloc(const char *name)
-{
-	struct msgb *msg;
-	if (!name)
-		name = "SCCP";
-	msg = msgb_alloc_headroom(SCCP_MSG_SIZE+SCCP_MSG_HEADROOM,
-				  SCCP_MSG_HEADROOM, name);
-	if (!msg)
-		return NULL;
-	msg->l2h = msg->tail;
-	return msg;
-}
-
 /***********************************************************************
  * Protocol Definition (string tables, mandatory IE checking)
  ***********************************************************************/

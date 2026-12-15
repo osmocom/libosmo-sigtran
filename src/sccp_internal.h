@@ -80,8 +80,6 @@ void sccp_rout_fail_enqueue(struct osmo_sccp_instance *inst, const struct xua_ms
 int sccp_sclc_user_sap_down(struct osmo_sccp_user *scu, struct osmo_prim_hdr *oph);
 int sccp_sclc_user_sap_down_nofree(struct osmo_sccp_user *scu, struct osmo_prim_hdr *oph);
 
-struct msgb *sccp_msgb_alloc(const char *name);
-
 void osmo_sccp_vty_write_cs7_node(struct vty *vty, const char *indent, struct osmo_sccp_instance *inst);
 
 /* Local Broadcast (LBCS) */
