@@ -38,12 +38,13 @@
 #include "sccp_internal.h"
 #include "sccp_user.h"
 
-#define SCU_MSG_SIZE		2048
 #define SCU_MSG_HEADROOM	512
 
 static struct msgb *scu_msgb_alloc(const char *name)
 {
-	return msgb_alloc_headroom(SCU_MSG_SIZE+SCU_MSG_HEADROOM, SCU_MSG_HEADROOM, name);
+	return msgb_alloc_headroom(SCU_MSG_HEADROOM + sizeof(struct osmo_scu_prim) + SCCP_USER_DATA_MAX_SIZE,
+				   SCU_MSG_HEADROOM,
+				   name);
 }
 
 void osmo_sccp_make_addr_pc_ssn(struct osmo_sccp_addr *addr, uint32_t pc, uint32_t ssn)
@@ -78,8 +79,20 @@ int osmo_sccp_tx_unitdata(struct osmo_sccp_user *scu,
 	param->in_sequence_control = OSMO_SCU_UNITDATA_REQ_P_SEQUENCE_CONTROL_NOT_PRESENT;
 	osmo_prim_init(&prim->oph, SCCP_SAP_USER, OSMO_SCU_PRIM_N_UNITDATA, PRIM_OP_REQUEST, msg);
 
-	msg->l2h = msgb_put(msg, len);
-	memcpy(msg->l2h, data, len);
+	if (msgb_tailroom(msg) < len) {
+		LOGPSCU(scu, LOGL_ERROR,
+			"%s:%s: Not enough msgb room to transmit User Data! (%u > %u)\n",
+			osmo_scu_prim_type_name(prim->oph.primitive),
+			osmo_prim_operation_name(prim->oph.operation),
+			len, msgb_tailroom(msg));
+		msgb_free(msg);
+		return -E2BIG;
+	}
+	if (len > 0) {
+		OSMO_ASSERT(data);
+		msg->l2h = msgb_put(msg, len);
+		memcpy(msg->l2h, data, len);
+	}
 
 	return osmo_sccp_user_sap_down(scu, &prim->oph);
 }
@@ -133,7 +146,17 @@ int osmo_sccp_tx_conn_req(struct osmo_sccp_user *scu, uint32_t conn_id,
 	param->sccp_class = 2;
 	param->conn_id = conn_id;
 
-	if (data && len) {
+	if (msgb_tailroom(msg) < len) {
+		LOGPSCU(scu, LOGL_ERROR,
+			"%s:%s: Not enough msgb room to fit transmit User Data! (%u > %u)\n",
+			osmo_scu_prim_type_name(prim->oph.primitive),
+			osmo_prim_operation_name(prim->oph.operation),
+			len, msgb_tailroom(msg));
+		msgb_free(msg);
+		return -E2BIG;
+	}
+	if (len > 0) {
+		OSMO_ASSERT(data);
 		msg->l2h = msgb_put(msg, len);
 		memcpy(msg->l2h, data, len);
 	}
@@ -179,8 +202,20 @@ int osmo_sccp_tx_data(struct osmo_sccp_user *scu, uint32_t conn_id,
 			PRIM_OP_REQUEST, msg);
 	prim->u.data.conn_id = conn_id;
 
-	msg->l2h = msgb_put(msg, len);
-	memcpy(msg->l2h, data, len);
+	if (msgb_tailroom(msg) < len) {
+		LOGPSCU(scu, LOGL_ERROR,
+			"%s:%s: Not enough msgb room to fit transmit User Data! (%u > %u)\n",
+			osmo_scu_prim_type_name(prim->oph.primitive),
+			osmo_prim_operation_name(prim->oph.operation),
+			len, msgb_tailroom(msg));
+		msgb_free(msg);
+		return -E2BIG;
+	}
+	if (len > 0) {
+		OSMO_ASSERT(data);
+		msg->l2h = msgb_put(msg, len);
+		memcpy(msg->l2h, data, len);
+	}
 
 	return osmo_sccp_user_sap_down(scu, &prim->oph);
 }
@@ -223,7 +258,17 @@ int osmo_sccp_tx_disconn_data(struct osmo_sccp_user *scu, uint32_t conn_id,
 	param->conn_id = conn_id;
 	param->cause = cause;
 
-	if (data && len) {
+	if (msgb_tailroom(msg) < len) {
+		LOGPSCU(scu, LOGL_ERROR,
+			"%s:%s: Not enough msgb room to fit transmit User Data! (%zu > %u)\n",
+			osmo_scu_prim_type_name(prim->oph.primitive),
+			osmo_prim_operation_name(prim->oph.operation),
+			len, msgb_tailroom(msg));
+		msgb_free(msg);
+		return -E2BIG;
+	}
+	if (len > 0) {
+		OSMO_ASSERT(data);
 		msg->l2h = msgb_put(msg, len);
 		memcpy(msg->l2h, data, len);
 	}
@@ -277,7 +322,17 @@ int osmo_sccp_tx_conn_resp(struct osmo_sccp_user *scu, uint32_t conn_id,
 	memcpy(&param->responding_addr, resp_addr, sizeof(*resp_addr));
 	param->sccp_class = 2;
 
-	if (data && len) {
+	if (msgb_tailroom(msg) < len) {
+		LOGPSCU(scu, LOGL_ERROR,
+			"%s:%s: Not enough msgb room to fit transmit User Data! (%u > %u)\n",
+			osmo_scu_prim_type_name(prim->oph.primitive),
+			osmo_prim_operation_name(prim->oph.operation),
+			len, msgb_tailroom(msg));
+		msgb_free(msg);
+		return -E2BIG;
+	}
+	if (len > 0) {
+		OSMO_ASSERT(data);
 		msg->l2h = msgb_put(msg, len);
 		memcpy(msg->l2h, data, len);
 	}
