@@ -53,6 +53,8 @@ static void tx_notify(struct osmo_ss7_asp *asp, struct osmo_xlm_prim_notify *npa
 	LOGPASP(asp, DLSS7, LOGL_INFO, "Tx NOTIFY Type %s:%s (%s)\n",
 		type_name, info_name, info_str);
 	struct msgb *msg = encode_notify(npar);
+	if (!msg)
+		return;
 	osmo_ss7_asp_send(asp, msg);
 }
 
@@ -131,6 +133,8 @@ static int as_notify_all_asp(struct osmo_ss7_as *as, struct osmo_xlm_prim_notify
 		}
 
 		msg = encode_notify(npar);
+		if (!msg)
+			continue;
 		osmo_ss7_asp_send(asp, msg);
 		sent++;
 	}
@@ -328,7 +332,8 @@ static void notify_any_other_active_asp_as_inactive(struct osmo_ss7_as *as, stru
 
 		if (asp->cfg.proto != OSMO_SS7_ASP_PROT_IPA) {
 			msg = encode_notify(&npar);
-			osmo_ss7_asp_send(asp, msg);
+			if (msg)
+				osmo_ss7_asp_send(asp, msg);
 		}
 
 		osmo_fsm_inst_state_chg(asp->fi, XUA_ASP_S_INACTIVE, 0, 0);

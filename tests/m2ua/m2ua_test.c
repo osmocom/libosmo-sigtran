@@ -53,6 +53,7 @@ static void test_asp_up(void)
 	const uint8_t res[] = { 0xac, 0x10, 0x01, 0x51 };
 
 	printf("Testing ASP UP parsing.\n");
+	OSMO_ASSERT(msg);
 
 	if (msg->len != ARRAY_SIZE(asp_up)) {
 		printf("Got %d wanted %zu\n", msg->len, ARRAY_SIZE(asp_up));
@@ -83,6 +84,7 @@ static void test_data(void)
 	struct msgb *msg = xua_to_msg(M2UA_VERSION, m2u);
 
 	printf("Testing parsing of data.\n");
+	OSMO_ASSERT(msg);
 
 	if (msg->len != ARRAY_SIZE(data)) {
 		printf("Got %d wanted %zu\n", msg->len, ARRAY_SIZE(data));
