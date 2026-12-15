@@ -134,7 +134,10 @@ struct osmo_mtp_prim *mtp_prim_xfer_ind_alloc(const struct osmo_mtp_transfer_par
 			PRIM_OP_INDICATION, upmsg);
 	/* copy data */
 	upmsg->l2h = msgb_put(upmsg, user_data_len);
-	memcpy(upmsg->l2h, user_data, user_data_len);
+	if (user_data_len > 0) {
+		OSMO_ASSERT(user_data);
+		memcpy(upmsg->l2h, user_data, user_data_len);
+	}
 
 	return prim;
 }

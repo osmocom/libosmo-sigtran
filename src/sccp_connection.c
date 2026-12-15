@@ -268,7 +268,7 @@ void sccp_conn_scu_gen_encode_and_send(struct sccp_connection *conn, uint32_t ev
 			}
 			data_ie = xua_msg_find_tag(xua, SUA_IEI_DATA);
 			udisp->importance = xua_msg_get_u32(xua, SUA_IEI_IMPORTANCE);
-			if (data_ie) {
+			if (data_ie && data_ie->len > 0) {
 				if (msgb_tailroom(upmsg) < data_ie->len)
 					goto ret_err_udata_too_big;
 				upmsg->l2h = msgb_put(upmsg, data_ie->len);
@@ -285,7 +285,7 @@ void sccp_conn_scu_gen_encode_and_send(struct sccp_connection *conn, uint32_t ev
 		uconp->sccp_class = conn->sccp_class;
 		uconp->importance = conn->importance;
 		data_ie = xua_msg_find_tag(xua, SUA_IEI_DATA);
-		if (data_ie) {
+		if (data_ie && data_ie->len > 0) {
 			if (msgb_tailroom(upmsg) < data_ie->len)
 				goto ret_err_udata_too_big;
 			upmsg->l2h = msgb_put(upmsg, data_ie->len);
@@ -302,7 +302,7 @@ void sccp_conn_scu_gen_encode_and_send(struct sccp_connection *conn, uint32_t ev
 		uconp->sccp_class = xua_msg_get_u32(xua, SUA_IEI_PROTO_CLASS) & 3;
 		uconp->importance = xua_msg_get_u32(xua, SUA_IEI_IMPORTANCE);
 		data_ie = xua_msg_find_tag(xua, SUA_IEI_DATA);
-		if (data_ie) {
+		if (data_ie && data_ie->len > 0) {
 			if (msgb_tailroom(upmsg) < data_ie->len)
 				goto ret_err_udata_too_big;
 			upmsg->l2h = msgb_put(upmsg, data_ie->len);
@@ -315,7 +315,7 @@ void sccp_conn_scu_gen_encode_and_send(struct sccp_connection *conn, uint32_t ev
 		udatp->conn_id = conn->conn_id;
 		udatp->importance = conn->importance;
 		data_ie = xua_msg_find_tag(xua, SUA_IEI_DATA);
-		if (data_ie) {
+		if (data_ie && data_ie->len > 0) {
 			if (msgb_tailroom(upmsg) < data_ie->len)
 				goto ret_err_udata_too_big;
 			upmsg->l2h = msgb_put(upmsg, data_ie->len);
