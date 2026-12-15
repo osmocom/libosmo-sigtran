@@ -464,7 +464,7 @@ bool ss7_route_dest_is_available(const struct osmo_ss7_route *rt)
 bool ss7_route_is_available_for_mtp3_rtlabel(const struct osmo_ss7_route *rt,
 					     const struct ss7_mtp3_rtlabel *mtp3_rtlb)
 {
-	if (!ss7_route_dest_is_available(rt))
+	if (!ss7_route_is_available(rt))
 		return false;
 	if (rt->cfg.match_as_routing_key) {
 		struct osmo_ss7_as *as = rt->dest.as;
