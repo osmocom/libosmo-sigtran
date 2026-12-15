@@ -131,7 +131,7 @@ static int xua_accept_cb(struct osmo_stream_srv_link *link, int fd)
 		return -1;
 	}
 
-	osmo_iofd_set_alloc_info(osmo_stream_srv_get_iofd(srv), M3UA_MSG_SIZE, M3UA_MSG_HEADROOM);
+	osmo_iofd_set_alloc_info(osmo_stream_srv_get_iofd(srv), XUA_MSG_MAX_SIZE, XUA_MSG_HEADROOM);
 
 	switch (oxs->cfg.proto) {
 	case OSMO_SS7_ASP_PROT_IPA:

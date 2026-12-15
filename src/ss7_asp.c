@@ -1234,7 +1234,7 @@ static int xua_cli_connect_cb(struct osmo_stream_cli *cli)
 	if (fd < 0)
 		return fd;
 
-	osmo_iofd_set_alloc_info(osmo_stream_cli_get_iofd(cli), M3UA_MSG_SIZE, M3UA_MSG_HEADROOM);
+	osmo_iofd_set_alloc_info(osmo_stream_cli_get_iofd(cli), XUA_MSG_MAX_SIZE, XUA_MSG_HEADROOM);
 
 	/* update the socket name */
 	talloc_free(asp->sock_name);

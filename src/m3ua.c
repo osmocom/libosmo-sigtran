@@ -43,6 +43,7 @@
 
 #include "mtp3_hmdc.h"
 #include "mtp3_hmdt.h"
+#include "sccp_internal.h"
 #include "xua_as_fsm.h"
 #include "xua_asp_fsm.h"
 #include "xua_internal.h"
@@ -545,10 +546,9 @@ void m3ua_dh_to_mtp3_rtlabel(struct ss7_mtp3_rtlabel *rtlb,
 
 struct msgb *m3ua_msgb_alloc(const char *name)
 {
-	if (!name)
-		name = "M3UA";
-	return msgb_alloc_headroom(M3UA_MSG_SIZE+M3UA_MSG_HEADROOM,
-				   M3UA_MSG_HEADROOM, name);
+	/* Allocate enough headroom to push struct xua_common_hdr, see msgb_push_m3ua_hdr() */
+	return msgb_alloc_headroom(M3UA_MSG_MAX_SIZE /* already contains XUA_MSG_HEADROOM */,
+				   XUA_MSG_HEADROOM, name);
 }
 
 struct xua_msg *m3ua_xfer_from_data(const struct m3ua_data_hdr *data_hdr,

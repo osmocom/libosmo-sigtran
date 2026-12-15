@@ -8,8 +8,16 @@
 #include <osmocom/sigtran/sigtran_sap.h>
 #include "xua_msg.h"
 
-#define M3UA_MSG_SIZE 2048
-#define M3UA_MSG_HEADROOM 512
+/* RFC4666 3.3.1 */
+#define M3UA_DATA_MSG_SIZE(user_data_len) \
+	((4 + 4) + /* Network Appearance */ \
+	 (4 + 4) + /* Routing Context */ \
+	 (4 + (sizeof(struct m3ua_data_hdr) + (user_data_len))) /* Protocol Data */ + \
+	 (4 + 4) /* Correlation Id */)
+#define M3UA_MSG_MAX_SIZE (sizeof(struct xua_common_hdr) + M3UA_DATA_MSG_SIZE(SCCP_MSG_MAX_SIZE))
+/* This is the maximum size among all of shared xUA streams: IPA, M3UA, SUA, etc: */
+#define XUA_MSG_MAX_SIZE M3UA_MSG_MAX_SIZE
+#define XUA_MSG_HEADROOM (sizeof(struct xua_common_hdr))
 
 struct osmo_sccp_addr;
 struct m3ua_data_hdr;
