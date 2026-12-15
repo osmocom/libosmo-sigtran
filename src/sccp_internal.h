@@ -11,6 +11,17 @@
 #include <osmocom/sigtran/osmo_ss7.h>
 #include <osmocom/sigtran/protocol/mtp.h>
 
+/* ITU-T Q.712 section 1.25, section 2.23
+ * ITU-T Q.713 section 3.20, Table 21, Table 22
+ * ITU-T Q.714 section 4, section 4.1.1.1.1, Figure C.12
+ **/
+#define SCCP_USER_DATA_MAX_SIZE_MTP3 3952
+/* ITU-T Q.715 8.3.2
+ * SCCP "can transport up to 4065 octets of user data over MTP-3b facilities without segmenting,
+ * in one LUDT message" */
+#define SCCP_USER_DATA_MAX_SIZE_MTP3b 4065
+#define SCCP_USER_DATA_MAX_SIZE SCCP_USER_DATA_MAX_SIZE_MTP3b
+
 #define SCCP_STR "Signalling Connection Control Part\n"
 
 struct osmo_sccp_instance;

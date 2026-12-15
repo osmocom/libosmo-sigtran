@@ -203,8 +203,8 @@ void sccp_conn_free(struct sccp_connection *conn)
 /* allocate a message buffer for an SCCP User Primitive */
 static struct msgb *scu_msgb_alloc(void)
 {
-	#define SCU_MSGB_SIZE	1024
-	return msgb_alloc(SCU_MSGB_SIZE, "SCCP User Primitive");
+	const size_t scu_msgb_size = sizeof(struct osmo_scu_prim) + SCCP_USER_DATA_MAX_SIZE;
+	return msgb_alloc(scu_msgb_size, "SCCP User Primitive");
 }
 
 /* allocate a SCU primitive to be sent to the user */
