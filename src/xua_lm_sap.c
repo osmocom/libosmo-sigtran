@@ -44,7 +44,7 @@ struct osmo_xlm_prim *xua_xlm_prim_alloc(enum osmo_xlm_prim_type prim_type,
 					 enum osmo_prim_operation op)
 {
 	struct osmo_xlm_prim *prim;
-	struct msgb *msg = msgb_alloc_headroom(2048+128, 128, "xua_asp-xlm msgb");
+	struct msgb *msg = msgb_alloc(sizeof(struct osmo_xlm_prim), "xua_asp-xlm msgb");
 	if (!msg)
 		return NULL;
 
