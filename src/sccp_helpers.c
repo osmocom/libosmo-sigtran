@@ -243,17 +243,32 @@ int osmo_sccp_tx_conn_resp_msg(struct osmo_sccp_user *scu, uint32_t conn_id,
 				const struct osmo_sccp_addr *resp_addr,
 				struct msgb *msg)
 {
+	int rc;
+
+	rc = osmo_sccp_tx_conn_resp(scu, conn_id, resp_addr,
+				    msg->data, msgb_length(msg));
+	msgb_free(msg);
+
+	return rc;
+}
+
+int osmo_sccp_tx_conn_resp(struct osmo_sccp_user *scu, uint32_t conn_id,
+			   const struct osmo_sccp_addr *resp_addr,
+			   const uint8_t *data, unsigned int len)
+{
 	struct osmo_scu_prim *prim;
 	struct osmo_scu_connect_param *param;
+	struct msgb *msg;
 
 	if (!osmo_sccp_conn_id_exists(scu->inst, conn_id)) {
-		LOGPSCU(scu, LOGL_ERROR, "N-CONNECT.resp TX error: unable to find connection ID (local_ref) %u\n", conn_id);
+		LOGPSCU(scu, LOGL_ERROR,
+			"N-CONNECT.resp TX error: unable to find connection ID (local_ref) %u\n",
+			conn_id);
 		return -ENOTCONN;
 	}
 
-	msg->l2h = msg->data;
-
-	prim = (struct osmo_scu_prim *) msgb_push(msg, sizeof(*prim));
+	msg = scu_msgb_alloc(__func__);
+	prim = (struct osmo_scu_prim *) msgb_put(msg, sizeof(*prim));
 	osmo_prim_init(&prim->oph, SCCP_SAP_USER,
 			OSMO_SCU_PRIM_N_CONNECT,
 			PRIM_OP_RESPONSE, msg);
@@ -262,20 +277,12 @@ int osmo_sccp_tx_conn_resp_msg(struct osmo_sccp_user *scu, uint32_t conn_id,
 	memcpy(&param->responding_addr, resp_addr, sizeof(*resp_addr));
 	param->sccp_class = 2;
 
-	return osmo_sccp_user_sap_down(scu, &prim->oph);
-}
-
-int osmo_sccp_tx_conn_resp(struct osmo_sccp_user *scu, uint32_t conn_id,
-			   const struct osmo_sccp_addr *resp_addr,
-			   const uint8_t *data, unsigned int len)
-{
-	struct msgb *msg = scu_msgb_alloc(__func__);
-
 	if (data && len) {
 		msg->l2h = msgb_put(msg, len);
 		memcpy(msg->l2h, data, len);
 	}
-	return osmo_sccp_tx_conn_resp_msg(scu, conn_id, resp_addr, msg);
+
+	return osmo_sccp_user_sap_down(scu, &prim->oph);
 }
 
 static void append_to_buf(char *buf, size_t size, bool *comma, const char *fmt, ...)
