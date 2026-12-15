@@ -19,7 +19,10 @@
  *
  */
 
+#include "sccp_internal.h"
+#include "xua_internal.h"
 #include "xua_msg.h"
+
 #include <osmocom/sigtran/protocol/sua.h>
 #include <osmocom/sigtran/sccp_sap.h>
 
@@ -253,13 +256,12 @@ struct msgb *xua_to_msg(const int version, struct xua_msg *xua)
 	struct xua_msg_part *part;
 	struct xua_common_hdr *hdr;
 	struct msgb *msg;
-	uint8_t rest;
 
-	msg = msgb_alloc_headroom(2048, 512, "xua msg");
+	msg = msgb_alloc_headroom(XUA_MSG_MAX_SIZE, XUA_MSG_HEADROOM, "xua msg");
 	if (!msg)
 		return NULL;
 
-	msg->l2h = msgb_put(msg, sizeof(*hdr));
+	msg->l2h = msgb_push(msg, sizeof(*hdr));
 	hdr = (struct xua_common_hdr *) msg->l2h;
 	memcpy(hdr, &xua->hdr, sizeof(*hdr));
 
@@ -268,24 +270,30 @@ struct msgb *xua_to_msg(const int version, struct xua_msg *xua)
 	hdr->spare = 0;
 
 	llist_for_each_entry(part, &xua->headers, entry) {
+		if (msgb_tailroom(msg) < 4 + part->len)
+			goto ret_err_toobig;
 		msgb_put_u16(msg, part->tag);
 		msgb_put_u16(msg, part->len + 4);
 		if (part->dat) {
-			uint8_t *dat = msgb_put(msg, part->len);
-			memcpy(dat, part->dat, part->len);
-
-			/* padding */
-			rest = (4 - (part->len % 4)) & 0x3;
-			if (rest > 0) {
-				dat = msgb_put(msg, rest);
-				memset(dat, 0, rest);
-			}
+			uint8_t rest = (4 - (part->len % 4)) & 0x3;
+			if (msgb_tailroom(msg) < part->len + rest)
+				goto ret_err_toobig;
+			if (part->len > 0)
+				memcpy(msgb_put(msg, part->len), part->dat, part->len);
+			if (rest > 0) /* padding */
+				memset(msgb_put(msg, rest), 0, rest);
 		}
 	}
 
 	/* update the size of the data */
 	hdr->msg_length = htonl(msgb_l2len(msg));
 	return msg;
+
+ret_err_toobig:
+	LOGP(DLSS7, LOGL_ERROR,
+	     "Error encoding xua_msg: not enough msgb tailroom available (%u)\n", msgb_tailroom(msg));
+	msgb_free(msg);
+	return NULL;
 }
 
 /***********************************************************************
