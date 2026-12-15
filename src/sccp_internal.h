@@ -44,6 +44,8 @@ extern int DSCCP;
 
 struct xua_msg;
 
+struct osmo_scu_prim *scu_prim_alloc(unsigned int primitive, enum osmo_prim_operation operation);
+
 struct sccp_connection *sccp_find_conn_by_id(const struct osmo_sccp_instance *inst, uint32_t id);
 
 /* Message from SCOC -> SCRC */

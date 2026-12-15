@@ -198,13 +198,10 @@ static int sclc_rx_cldt(struct osmo_sccp_instance *inst, struct xua_msg *xua)
 		return -1;
 	}
 
-	upmsg = sccp_msgb_alloc(__func__);
 	/* fill primitive */
-	prim = (struct osmo_scu_prim *) msgb_put(upmsg, sizeof(*prim));
+	prim = scu_prim_alloc(OSMO_SCU_PRIM_N_UNITDATA, PRIM_OP_INDICATION);
 	param = &prim->u.unitdata;
-	osmo_prim_init(&prim->oph, SCCP_SAP_USER,
-			OSMO_SCU_PRIM_N_UNITDATA,
-			PRIM_OP_INDICATION, upmsg);
+	upmsg = prim->oph.msg;
 
 	rc = sua_addr_parse(&param->called_addr, xua, SUA_IEI_DEST_ADDR);
 	if (rc < 0) {
@@ -262,13 +259,10 @@ static int sclc_rx_cldr(struct osmo_sccp_instance *inst, struct xua_msg *xua)
 		return -1;
 	}
 
-	upmsg = sccp_msgb_alloc(__func__);
 	/* fill primitive */
-	prim = (struct osmo_scu_prim *) msgb_put(upmsg, sizeof(*prim));
+	prim = scu_prim_alloc(OSMO_SCU_PRIM_N_NOTICE, PRIM_OP_INDICATION);
 	param = &prim->u.notice;
-	osmo_prim_init(&prim->oph, SCCP_SAP_USER,
-			OSMO_SCU_PRIM_N_NOTICE,
-			PRIM_OP_INDICATION, upmsg);
+	upmsg = prim->oph.msg;
 
 	rc = sua_addr_parse(&param->called_addr, xua, SUA_IEI_DEST_ADDR);
 	if (rc < 0) {

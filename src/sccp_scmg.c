@@ -188,18 +188,19 @@ static int sccp_scmg_tx(struct osmo_sccp_user *scu, const struct osmo_sccp_addr 
 			const struct osmo_sccp_addr *called_addr, const uint32_t *seq_ctrl,
 			uint8_t msg_type, uint8_t ssn, uint16_t pc, uint8_t smi, uint8_t *ssc_cong_lvl)
 {
-	struct msgb *msg = sccp_msgb_alloc(__func__);
+	struct msgb *msg;
 	struct osmo_scu_prim *prim;
 	struct osmo_scu_unitdata_param *param;
 	struct sccp_scmg_msg *scmg;
 
 	/* fill primitive header */
-	prim = (struct osmo_scu_prim *) msgb_put(msg, sizeof(*prim));
+	prim = scu_prim_alloc(OSMO_SCU_PRIM_N_UNITDATA, PRIM_OP_REQUEST);
 	param = &prim->u.unitdata;
+	msg = prim->oph.msg;
+
 	memcpy(&param->calling_addr, calling_addr, sizeof(*calling_addr));
 	memcpy(&param->called_addr, called_addr, sizeof(*called_addr));
 	param->in_sequence_control = seq_ctrl ? *seq_ctrl : OSMO_SCU_UNITDATA_REQ_P_SEQUENCE_CONTROL_NOT_PRESENT;
-	osmo_prim_init(&prim->oph, SCCP_SAP_USER, OSMO_SCU_PRIM_N_UNITDATA, PRIM_OP_REQUEST, msg);
 
 	/* Fill the actual SCMG message */
 	msg->l2h = msgb_put(msg, sizeof(*scmg));

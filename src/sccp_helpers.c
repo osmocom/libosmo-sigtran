@@ -38,13 +38,23 @@
 #include "sccp_internal.h"
 #include "sccp_user.h"
 
-#define SCU_MSG_HEADROOM	512
-
 static struct msgb *scu_msgb_alloc(const char *name)
 {
-	return msgb_alloc_headroom(SCU_MSG_HEADROOM + sizeof(struct osmo_scu_prim) + SCCP_USER_DATA_MAX_SIZE,
-				   SCU_MSG_HEADROOM,
-				   name);
+	return msgb_alloc(sizeof(struct osmo_scu_prim) + SCCP_USER_DATA_MAX_SIZE,
+			  name);
+}
+
+/* allocate a SCU primitive to be sent to the user */
+struct osmo_scu_prim *scu_prim_alloc(unsigned int primitive, enum osmo_prim_operation operation)
+{
+	struct msgb *upmsg = scu_msgb_alloc("SCCP User Primitive");
+	struct osmo_scu_prim *prim;
+
+	OSMO_ASSERT(upmsg);
+	prim = (struct osmo_scu_prim *) msgb_put(upmsg, sizeof(*prim));
+	osmo_prim_init(&prim->oph, SCCP_SAP_USER, primitive, operation, upmsg);
+	upmsg->l2h = upmsg->tail;
+	return prim;
 }
 
 void osmo_sccp_make_addr_pc_ssn(struct osmo_sccp_addr *addr, uint32_t pc, uint32_t ssn)
@@ -68,16 +78,17 @@ int osmo_sccp_tx_unitdata(struct osmo_sccp_user *scu,
 			  const struct osmo_sccp_addr *called_addr,
 			  const uint8_t *data, unsigned int len)
 {
-	struct msgb *msg = scu_msgb_alloc(__func__);
+	struct msgb *msg;
 	struct osmo_scu_prim *prim;
 	struct osmo_scu_unitdata_param *param;
 
-	prim = (struct osmo_scu_prim *) msgb_put(msg, sizeof(*prim));
+	prim = scu_prim_alloc(OSMO_SCU_PRIM_N_UNITDATA, PRIM_OP_REQUEST);
 	param = &prim->u.unitdata;
+	msg = prim->oph.msg;
+
 	memcpy(&param->calling_addr, calling_addr, sizeof(*calling_addr));
 	memcpy(&param->called_addr, called_addr, sizeof(*called_addr));
 	param->in_sequence_control = OSMO_SCU_UNITDATA_REQ_P_SEQUENCE_CONTROL_NOT_PRESENT;
-	osmo_prim_init(&prim->oph, SCCP_SAP_USER, OSMO_SCU_PRIM_N_UNITDATA, PRIM_OP_REQUEST, msg);
 
 	if (msgb_tailroom(msg) < len) {
 		LOGPSCU(scu, LOGL_ERROR,
@@ -131,15 +142,14 @@ int osmo_sccp_tx_conn_req(struct osmo_sccp_user *scu, uint32_t conn_id,
 			  const struct osmo_sccp_addr *called_addr,
 			  const uint8_t *data, unsigned int len)
 {
-	struct msgb *msg = scu_msgb_alloc(__func__);
+	struct msgb *msg;
 	struct osmo_scu_prim *prim;
 	struct osmo_scu_connect_param *param;
 
-	prim = (struct osmo_scu_prim *) msgb_put(msg, sizeof(*prim));
-	osmo_prim_init(&prim->oph, SCCP_SAP_USER,
-			OSMO_SCU_PRIM_N_CONNECT,
-			PRIM_OP_REQUEST, msg);
+	prim = scu_prim_alloc(OSMO_SCU_PRIM_N_CONNECT, PRIM_OP_REQUEST);
 	param = &prim->u.connect;
+	msg = prim->oph.msg;
+
 	if (calling_addr)
 		memcpy(&param->calling_addr, calling_addr, sizeof(*calling_addr));
 	memcpy(&param->called_addr, called_addr, sizeof(*called_addr));
@@ -195,11 +205,9 @@ int osmo_sccp_tx_data(struct osmo_sccp_user *scu, uint32_t conn_id,
 		return -EMSGSIZE;
 	}
 
-	msg = scu_msgb_alloc(__func__);
-	prim = (struct osmo_scu_prim *) msgb_put(msg, sizeof(*prim));
-	osmo_prim_init(&prim->oph, SCCP_SAP_USER,
-			OSMO_SCU_PRIM_N_DATA,
-			PRIM_OP_REQUEST, msg);
+	prim = scu_prim_alloc(OSMO_SCU_PRIM_N_DATA, PRIM_OP_REQUEST);
+	msg = prim->oph.msg;
+
 	prim->u.data.conn_id = conn_id;
 
 	if (msgb_tailroom(msg) < len) {
@@ -245,12 +253,10 @@ int osmo_sccp_tx_disconn_data(struct osmo_sccp_user *scu, uint32_t conn_id,
 		return -ENOTCONN;
 	}
 
-	msg = scu_msgb_alloc(__func__);
-	prim = (struct osmo_scu_prim *) msgb_put(msg, sizeof(*prim));
-	osmo_prim_init(&prim->oph, SCCP_SAP_USER,
-			OSMO_SCU_PRIM_N_DISCONNECT,
-			PRIM_OP_REQUEST, msg);
+	prim = scu_prim_alloc(OSMO_SCU_PRIM_N_DISCONNECT, PRIM_OP_REQUEST);
 	param = &prim->u.disconnect;
+	msg = prim->oph.msg;
+
 	memset(param, 0, sizeof(*param));
 	param->originator = OSMO_SCCP_ORIG_NS_USER;
 	if (resp_addr)
@@ -312,12 +318,10 @@ int osmo_sccp_tx_conn_resp(struct osmo_sccp_user *scu, uint32_t conn_id,
 		return -ENOTCONN;
 	}
 
-	msg = scu_msgb_alloc(__func__);
-	prim = (struct osmo_scu_prim *) msgb_put(msg, sizeof(*prim));
-	osmo_prim_init(&prim->oph, SCCP_SAP_USER,
-			OSMO_SCU_PRIM_N_CONNECT,
-			PRIM_OP_RESPONSE, msg);
+	prim = scu_prim_alloc(OSMO_SCU_PRIM_N_CONNECT, PRIM_OP_RESPONSE);
 	param = &prim->u.connect;
+	msg = prim->oph.msg;
+
 	param->conn_id = conn_id;
 	memcpy(&param->responding_addr, resp_addr, sizeof(*resp_addr));
 	param->sccp_class = 2;

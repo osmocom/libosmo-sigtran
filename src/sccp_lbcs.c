@@ -44,10 +44,7 @@ void sccp_lbcs_local_bcast_pcstate(struct osmo_sccp_instance *inst,
 	struct osmo_sccp_user *scu;
 
 	llist_for_each_entry(scu, &inst->users, list) {
-		struct msgb *upmsg = sccp_msgb_alloc(__func__);
-		struct osmo_scu_prim *prim = (struct osmo_scu_prim *) msgb_put(upmsg, sizeof(*prim));
-		osmo_prim_init(&prim->oph, SCCP_SAP_USER, OSMO_SCU_PRIM_N_PCSTATE,
-				PRIM_OP_INDICATION, upmsg);
+		struct osmo_scu_prim *prim = scu_prim_alloc(OSMO_SCU_PRIM_N_PCSTATE, PRIM_OP_INDICATION);
 		prim->u.pcstate = *pcstate;
 		sccp_user_prim_up(scu, prim);
 	}
@@ -60,10 +57,7 @@ void sccp_lbcs_local_bcast_state(struct osmo_sccp_instance *inst,
 	struct osmo_sccp_user *scu;
 
 	llist_for_each_entry(scu, &inst->users, list) {
-		struct msgb *upmsg = sccp_msgb_alloc(__func__);
-		struct osmo_scu_prim *prim = (struct osmo_scu_prim *) msgb_put(upmsg, sizeof(*prim));
-		osmo_prim_init(&prim->oph, SCCP_SAP_USER, OSMO_SCU_PRIM_N_STATE,
-				PRIM_OP_INDICATION, upmsg);
+		struct osmo_scu_prim *prim = scu_prim_alloc(OSMO_SCU_PRIM_N_STATE, PRIM_OP_INDICATION);
 		prim->u.state = *state;
 		sccp_user_prim_up(scu, prim);
 	}

@@ -200,26 +200,6 @@ void sccp_conn_free(struct sccp_connection *conn)
 	talloc_free(conn);
 }
 
-/* allocate a message buffer for an SCCP User Primitive */
-static struct msgb *scu_msgb_alloc(void)
-{
-	const size_t scu_msgb_size = sizeof(struct osmo_scu_prim) + SCCP_USER_DATA_MAX_SIZE;
-	return msgb_alloc(scu_msgb_size, "SCCP User Primitive");
-}
-
-/* allocate a SCU primitive to be sent to the user */
-static struct osmo_scu_prim *scu_prim_alloc(unsigned int primitive, enum osmo_prim_operation operation)
-{
-	struct msgb *upmsg = scu_msgb_alloc();
-	struct osmo_scu_prim *prim;
-
-	prim = (struct osmo_scu_prim *) msgb_put(upmsg, sizeof(*prim));
-	osmo_prim_init(&prim->oph, SCCP_SAP_USER,
-			primitive, operation, upmsg);
-	upmsg->l2h = upmsg->tail;
-	return prim;
-}
-
 /* high-level function to generate a SCCP User primitive of requested
  * type based on the connection and currently processed XUA message */
 void sccp_conn_scu_gen_encode_and_send(struct sccp_connection *conn, uint32_t event,
