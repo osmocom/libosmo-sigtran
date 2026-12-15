@@ -28,6 +28,7 @@
 #include <osmocom/sigtran/mtp_sap.h>
 
 #include "mtp3_hmrt.h"
+#include "sccp_internal.h"
 #include "ss7_user.h"
 #include "ss7_internal.h"
 #include "xua_internal.h"
@@ -63,14 +64,16 @@ char *osmo_mtp_prim_name(const struct osmo_prim_hdr *oph)
 	return prim_name_buf;
 }
 
-static struct msgb *mtp_prim_msgb_alloc(void)
+static struct msgb *mtp_prim_msgb_alloc(const char *name)
 {
-	return m3ua_msgb_alloc("mtp_prim_up");
+	return msgb_alloc(sizeof(struct osmo_mtp_prim) +
+			  SCCP_MSG_MAX_SIZE,
+			  name);
 }
 
 static struct osmo_mtp_prim *mtp_prim_resume_ind_alloc(uint32_t pc)
 {
-	struct msgb *upmsg = mtp_prim_msgb_alloc();
+	struct msgb *upmsg = mtp_prim_msgb_alloc("MTP-RESUME.ind");
 	struct osmo_mtp_prim *prim;
 
 	OSMO_ASSERT(upmsg);
@@ -84,7 +87,7 @@ static struct osmo_mtp_prim *mtp_prim_resume_ind_alloc(uint32_t pc)
 
 static struct osmo_mtp_prim *mtp_prim_pause_ind_alloc(uint32_t pc)
 {
-	struct msgb *upmsg = mtp_prim_msgb_alloc();
+	struct msgb *upmsg = mtp_prim_msgb_alloc("MTP-PAUSE.ind");
 	struct osmo_mtp_prim *prim;
 
 	OSMO_ASSERT(upmsg);
@@ -101,7 +104,7 @@ struct osmo_mtp_prim *mtp_prim_status_ind_alloc(uint32_t dpc,
 						bool cong_level_present,
 						uint8_t cong_level)
 {
-	struct msgb *upmsg = mtp_prim_msgb_alloc();
+	struct msgb *upmsg = mtp_prim_msgb_alloc("MTP-STATUS.ind");
 	struct osmo_mtp_prim *prim;
 
 	OSMO_ASSERT(upmsg);
@@ -120,7 +123,7 @@ struct osmo_mtp_prim *mtp_prim_xfer_ind_alloc(const struct osmo_mtp_transfer_par
 					      const uint8_t *user_data, size_t user_data_len)
 {
 	struct osmo_mtp_prim *prim;
-	struct msgb *upmsg = m3ua_msgb_alloc("M3UA MTP-TRANSFER.ind");
+	struct msgb *upmsg = mtp_prim_msgb_alloc("MTP-TRANSFER.ind");
 
 	OSMO_ASSERT(upmsg);
 	prim = (struct osmo_mtp_prim *) msgb_put(upmsg, sizeof(*prim));
@@ -133,6 +136,13 @@ struct osmo_mtp_prim *mtp_prim_xfer_ind_alloc(const struct osmo_mtp_transfer_par
 			OSMO_MTP_PRIM_TRANSFER,
 			PRIM_OP_INDICATION, upmsg);
 	/* copy data */
+	if (msgb_tailroom(upmsg) < user_data_len) {
+		LOGP(DLSS7, LOGL_ERROR,
+			"MTP-TRANSFER.ind: Not enough msgb room to fit received User Data! (%zu > %u)\n",
+			user_data_len, msgb_tailroom(upmsg));
+		msgb_free(upmsg);
+		return NULL;
+	}
 	upmsg->l2h = msgb_put(upmsg, user_data_len);
 	if (user_data_len > 0) {
 		OSMO_ASSERT(user_data);

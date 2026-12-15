@@ -156,6 +156,8 @@ static struct osmo_mtp_prim *m3ua_to_xfer_ind(struct xua_msg *xua)
 	prim = mtp_prim_xfer_ind_alloc(NULL,
 				       data_ie->dat + sizeof(*data_hdr),
 				       data_ie->len - sizeof(*data_hdr));
+	if (!prim)
+		return NULL;
 	mtp3_rtlabel_to_mtp_xfer_param(&prim->u.transfer, &xua->mtp);
 
 	return prim;
