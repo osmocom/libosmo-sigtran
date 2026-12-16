@@ -234,9 +234,18 @@ static int sclc_rx_cldt(struct osmo_sccp_instance *inst, struct xua_msg *xua)
 		return 0;
 	}
 
+	if (msgb_tailroom(upmsg) < data_ie->len) {
+		LOGPSCI(inst, LOGL_ERROR,
+			"Rx CLDT: Not enough msgb room to fit received User Data! (%u > %u)\n",
+			data_ie->len, msgb_tailroom(upmsg));
+		msgb_free(upmsg);
+		return -EINVAL;
+	}
+
 	/* copy data */
 	upmsg->l2h = msgb_put(upmsg, data_ie->len);
-	memcpy(upmsg->l2h, data_ie->dat, data_ie->len);
+	if (data_ie->len > 0)
+		memcpy(upmsg->l2h, data_ie->dat, data_ie->len);
 
 	/* send to user SAP */
 	sccp_user_prim_up(scu, prim);
@@ -297,9 +306,18 @@ static int sclc_rx_cldr(struct osmo_sccp_instance *inst, struct xua_msg *xua)
 		return 0;
 	}
 
+	if (msgb_tailroom(upmsg) < data_ie->len) {
+		LOGPSCI(inst, LOGL_ERROR,
+			"Rx CLDR: Not enough msgb room to fit received User Data! (%u > %u)\n",
+			data_ie->len, msgb_tailroom(upmsg));
+		msgb_free(upmsg);
+		return -EINVAL;
+	}
+
 	/* copy data */
 	upmsg->l2h = msgb_put(upmsg, data_ie->len);
-	memcpy(upmsg->l2h, data_ie->dat, data_ie->len);
+	if (data_ie->len > 0)
+		memcpy(upmsg->l2h, data_ie->dat, data_ie->len);
 
 	/* send to user SAP */
 	sccp_user_prim_up(scu, prim);
