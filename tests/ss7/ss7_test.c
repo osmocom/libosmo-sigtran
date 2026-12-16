@@ -1,5 +1,7 @@
 #include "config.h"
 
+#include "../src/sccp_instance.h"
+#include "../src/sccp_internal.h"
 #include "../src/ss7_as.h"
 #include "../src/ss7_asp.h"
 #include "../src/ss7_link.h"
@@ -9,8 +11,11 @@
 #include "../src/ss7_user.h"
 #include "../src/xua_internal.h"
 #include "../src/xua_asp_fsm.h"
+#include "../src/xua_msg.h"
 
 #include <osmocom/sigtran/osmo_ss7.h>
+#include <osmocom/sigtran/sccp_helpers.h>
+#include <osmocom/sigtran/sccp_sap.h>
 #include <osmocom/sigtran/protocol/m3ua.h>
 #include <osmocom/sigtran/protocol/sua.h>
 
@@ -18,12 +23,14 @@
 #include <osmocom/core/msgb.h>
 #include <osmocom/core/logging.h>
 #include <osmocom/core/application.h>
+#include <osmocom/core/select.h>
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stdbool.h>
 #include <errno.h>
+#include <unistd.h>
 
 static struct osmo_ss7_instance *s7i;
 
@@ -451,6 +458,55 @@ static void test_asp_peer(void)
 	OSMO_ASSERT(peer.idx_primary == -1);
 }
 
+/* An incoming CR towards an unequipped SSN is refused with a CREF. If the calling party
+ * is not reachable, the CREF must be dropped, rather than be responded with another CREF. */
+static void test_sccp_cr_unroutable_cref(void)
+{
+	struct osmo_sccp_instance *sccp;
+	struct osmo_sccp_addr called, calling;
+	struct xua_msg *xua;
+
+	printf("Testing SCCP CR to unequipped SSN from unreachable PC\n");
+
+	/* avoid pointers and verbose message dumps in the expected output */
+	log_set_category_filter(osmo_stderr_target, DLSS7, 1, LOGL_NOTICE);
+	log_set_category_filter(osmo_stderr_target, DLSCCP, 1, LOGL_NOTICE);
+	log_set_category_filter(osmo_stderr_target, DLSUA, 1, LOGL_NOTICE);
+
+	sccp = osmo_ss7_ensure_sccp(s7i);
+	OSMO_ASSERT(sccp);
+
+	osmo_sccp_make_addr_pc_ssn(&called, s7i->cfg.primary_pc, OSMO_SCCP_SSN_BSSAP);
+	osmo_sccp_make_addr_pc_ssn(&calling, 99, OSMO_SCCP_SSN_BSSAP);
+
+	xua = xua_msg_alloc();
+	OSMO_ASSERT(xua);
+	xua->hdr = XUA_HDR(SUA_MSGC_CO, SUA_CO_CORE);
+	xua->mtp = MTP3_RTLABEL(calling.pc, called.pc, 0, MTP_SI_SCCP);
+	xua_msg_add_u32(xua, SUA_IEI_ROUTE_CTX, 0);
+	xua_msg_add_u32(xua, SUA_IEI_PROTO_CLASS, 2);
+	xua_msg_add_u32(xua, SUA_IEI_SRC_REF, 0x112233);
+	xua_msg_add_sccp_addr(xua, SUA_IEI_DEST_ADDR, &called);
+	xua_msg_add_sccp_addr(xua, SUA_IEI_SRC_ADDR, &calling);
+	xua_msg_add_u32(xua, SUA_IEI_SEQ_CTRL, 0);
+
+	OSMO_ASSERT(scrc_rx_mtp_xfer_ind_xua(sccp, xua) == 0);
+	xua_msg_free(xua);
+	OSMO_ASSERT(!llist_empty(&sccp->rout_fail_pending.queue));
+
+	/* Routing Failures are handled asynchronously. Get killed if this never returns. */
+	alarm(10);
+	osmo_select_main(1);
+	alarm(0);
+	OSMO_ASSERT(llist_empty(&sccp->rout_fail_pending.queue));
+
+	osmo_sccp_instance_destroy(sccp);
+
+	log_set_category_filter(osmo_stderr_target, DLSS7, 1, LOGL_DEBUG);
+	log_set_category_filter(osmo_stderr_target, DLSUA, 1, LOGL_DEBUG);
+	log_set_category_filter(osmo_stderr_target, DLSCCP, 1, LOGL_DEBUG);
+}
+
 /***********************************************************************
  * Initialization
  ***********************************************************************/
@@ -507,6 +563,7 @@ int main(int argc, char **argv)
 	test_linkset();
 	test_as();
 	test_asp_peer();
+	test_sccp_cr_unroutable_cref();
 
 	/* destroy */
 	osmo_ss7_instance_destroy(s7i);

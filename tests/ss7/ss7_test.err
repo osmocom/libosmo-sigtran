@@ -89,4 +89,8 @@ DLSS7 INFO 0: AS(as1) Destroying AS
 DLSS7 DEBUG XUA_AS(as1){AS_ACTIVE}: Terminating (cause = OSMO_FSM_TERM_REQUEST)
 DLSS7 DEBUG XUA_AS(as1){AS_ACTIVE}: Freeing instance
 DLSS7 DEBUG XUA_AS(as1){AS_ACTIVE}: Deallocated
+DLSS7 NOTICE 0: Creating SCCP instance
+DLSCCP NOTICE 0: SCCP(rctx=0) Unable to find user for SSN=254=BSSAP PC=55=0.6.7
+DLSCCP NOTICE 0: SCCP(rctx=0) SCRC Routing Failure (unequipped user) for CO message CO:CORE
+DLSCCP NOTICE 0: SCCP(rctx=0) SCRC Routing Failure (MTP failure) for CO message CO:COREF
 DLSS7 INFO 0: Destroying SS7 Instance

@@ -38,3 +38,4 @@ ss7_asp_peer_snprintf: [::1*]:2905
 ss7_asp_peer_snprintf: NULL:2905
 ss7_asp_peer_snprintf: 0.0.0.0:2905
 ss7_asp_peer_snprintf: [::]:2905
+Testing SCCP CR to unequipped SSN from unreachable PC

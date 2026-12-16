@@ -518,8 +518,10 @@ void sccp_scoc_rx_scrc_rout_fail(struct osmo_sccp_instance *inst,
 	if (conn) {
 		osmo_fsm_inst_dispatch(conn->fi,
 					SCOC_E_RCOC_ROUT_FAIL_IND, xua);
-	} else {
-		/* generate + send CREF directly */
+	} else if (xua->hdr.msg_type == SUA_CO_CORE) {
+		/* generate + send CREF directly. Only a CR can be refused, so never respond to
+		 * anything else: if the CREF itself is unroutable, responding to it with yet
+		 * another CREF would result in an endless loop. */
 		struct xua_msg *cref;
 		uint8_t cref_cause = get_cref_cause_for_ret(return_cause);
 		cref = gen_coref_without_conn(inst, xua, cref_cause);
