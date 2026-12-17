@@ -211,7 +211,6 @@ void sccp_conn_scu_gen_encode_and_send(struct sccp_connection *conn, uint32_t ev
 	struct osmo_scu_connect_param *uconp;
 	struct osmo_scu_data_param *udatp;
 	struct xua_msg_part *data_ie = NULL;
-	uint32_t cause;
 
 	scu_prim = scu_prim_alloc(primitive, operation);
 	struct msgb *upmsg = scu_prim->oph.msg;
@@ -223,32 +222,36 @@ void sccp_conn_scu_gen_encode_and_send(struct sccp_connection *conn, uint32_t ev
 		udisp->responding_addr = conn->called_addr;
 		udisp->importance = conn->importance;
 		udisp->originator = OSMO_SCCP_ORIG_UNDEFINED;
+		udisp->cause = OSMO_SCCP_REL_REASON_UNDEFINED;
 		//udisp->in_sequence_control;
 		if (xua) {
-			cause = xua_msg_get_u32(xua, SUA_IEI_CAUSE);
-			switch (cause & SUA_CAUSE_T_MASK) {
-			case SUA_CAUSE_T_REFUSAL:
-				sccp_refusal_cause_to_scu_rel_reason(&udisp->originator, &udisp->cause, cause & 0xff);
-				break;
-			case SUA_CAUSE_T_RELEASE:
-				sccp_release_cause_to_scu_rel_reason(&udisp->originator, &udisp->cause, cause & 0xff);
-				break;
-			default:
-				udisp->originator = OSMO_SCCP_ORIG_UNDEFINED;
-				udisp->cause = OSMO_SCCP_REL_REASON_UNDEFINED;
-				break;
+			struct xua_msg_part *cause_ie, *src_addr_ie, *importance_ie;
+			if ((cause_ie = xua_msg_find_tag(xua, SUA_IEI_CAUSE))) {
+				uint32_t cause = xua_msg_part_get_u32(cause_ie);
+				switch (cause & SUA_CAUSE_T_MASK) {
+				case SUA_CAUSE_T_REFUSAL:
+					sccp_refusal_cause_to_scu_rel_reason(&udisp->originator,
+									     &udisp->cause,
+									     cause & 0xff);
+					break;
+				case SUA_CAUSE_T_RELEASE:
+					sccp_release_cause_to_scu_rel_reason(&udisp->originator,
+									     &udisp->cause,
+									     cause & 0xff);
+					break;
+				}
 			}
-			if (xua_msg_find_tag(xua, SUA_IEI_SRC_ADDR)) {
-				if (sua_addr_parse(&udisp->responding_addr, xua, SUA_IEI_SRC_ADDR) < 0) {
+			if ((src_addr_ie = xua_msg_find_tag(xua, SUA_IEI_SRC_ADDR))) {
+				if (sua_addr_parse_part(&udisp->responding_addr, src_addr_ie) < 0) {
 					LOGPSCC(conn, LOGL_ERROR, "XUA Message %s without valid SRC_ADDR\n",
 						xua_hdr_dump(xua, &xua_dialect_sua));
 					talloc_free(upmsg);
 					return;
 				}
 			}
-			data_ie = xua_msg_find_tag(xua, SUA_IEI_DATA);
-			udisp->importance = xua_msg_get_u32(xua, SUA_IEI_IMPORTANCE);
-			if (data_ie && data_ie->len > 0) {
+			if ((importance_ie = xua_msg_find_tag(xua, SUA_IEI_IMPORTANCE)))
+				udisp->importance = xua_msg_part_get_u32(importance_ie);
+			if ((data_ie = xua_msg_find_tag(xua, SUA_IEI_DATA)) && data_ie->len > 0) {
 				if (msgb_tailroom(upmsg) < data_ie->len)
 					goto ret_err_udata_too_big;
 				upmsg->l2h = msgb_put(upmsg, data_ie->len);
