@@ -519,12 +519,16 @@ void sccp_scoc_rx_scrc_rout_fail(struct osmo_sccp_instance *inst,
 		osmo_fsm_inst_dispatch(conn->fi,
 					SCOC_E_RCOC_ROUT_FAIL_IND, xua);
 	} else {
-		/* generate + send CREF directly */
-		struct xua_msg *cref;
-		uint8_t cref_cause = get_cref_cause_for_ret(return_cause);
-		cref = gen_coref_without_conn(inst, xua, cref_cause);
-		sccp_scrc_rx_scoc_conn_msg(inst, cref);
-		xua_msg_free(cref);
+		OSMO_ASSERT(xua->hdr.msg_class == SUA_MSGC_CO);
+		if (xua->hdr.msg_type != SUA_CO_COREF) {
+			/* generate + send CREF directly */
+			uint8_t cref_cause = get_cref_cause_for_ret(return_cause);
+			struct xua_msg *cref = gen_coref_without_conn(inst, xua, cref_cause);
+			sccp_scrc_rx_scoc_conn_msg(inst, cref);
+			xua_msg_free(cref);
+		}
+		/* else: Avoid answering a COREF with another COREF,
+		 * as that can create infinite CREF loops both locally and against peers. */
 	}
 }
 
